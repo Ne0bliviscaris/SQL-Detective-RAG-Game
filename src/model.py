@@ -7,9 +7,9 @@ from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, Field, field_validator
 
-# from modules.database.custom_db_schema import CustomDBSchema
-from modules.database.db import get_db_schema
-from modules.settings import DB_FILE, MODEL, OLLAMA_BASE_URL, OLLAMA_CONTEXT_WINDOW
+# from src.database.custom_db_schema import CustomDBSchema
+from src.database.db import get_db_schema
+from src.settings import DB_FILE, MODEL, OLLAMA_BASE_URL, OLLAMA_CONTEXT_WINDOW
 
 
 class TranslatorResponse(BaseModel):

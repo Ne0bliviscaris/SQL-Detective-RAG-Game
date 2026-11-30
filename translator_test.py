@@ -1,4 +1,4 @@
-from modules.model import Translator
+from src.model import Translator
 
 response = Translator("find all murder cases from SQL City")
 # response = Translator("Find who lives in the last house in Franklin Ave. Order house numbers")

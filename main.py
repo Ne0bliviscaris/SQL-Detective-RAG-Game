@@ -3,7 +3,7 @@ import subprocess
 
 import streamlit as st
 
-from modules.chatbot import chatbot
+from src.chatbot import chatbot
 
 st.set_page_config(
     page_title="Local SQL RAG",

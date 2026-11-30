@@ -33,7 +33,7 @@ As a detective in SQL City, you're tasked with solving a murder that occurred on
 Ollama-SQLite-RAG/ 
 │ 
 ├── main.py              # Application entry point 
-├── modules/ 
+├── src/ 
 │ ├── chatbot.py             # Main conversation handler
 │ ├── model.py               # Base classes for language model interactions 
 │ ├── settings.py            # Configuration settings 

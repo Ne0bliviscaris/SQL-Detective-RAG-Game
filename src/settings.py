@@ -12,4 +12,4 @@ OLLAMA_CONTEXT_WINDOW = 8192
 #     MODEL_URL = "http://localhost:55555"
 
 
-DB_FILE = r"modules\database\sql-murder-mystery.db"
+DB_FILE = r"src\database\sql-murder-mystery.db"

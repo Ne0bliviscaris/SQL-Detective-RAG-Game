@@ -1,8 +1,8 @@
 import pandas as pd
 import streamlit as st
 
-from modules.database.db import execute_sql_query
-from modules.model import Detective, Translator
+from src.database.db import execute_sql_query
+from src.model import Detective, Translator
 
 
 def chatbot():

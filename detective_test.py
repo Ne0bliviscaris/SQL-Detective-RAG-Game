@@ -1,6 +1,6 @@
 import json
 
-from modules.model import Detective
+from src.model import Detective
 
 # question = "find last house on Franklin Ave"
 # question = "find people living in the house with the largest address number on street named 'Franklin Ave'"

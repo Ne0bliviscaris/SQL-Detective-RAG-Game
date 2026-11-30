@@ -1,6 +1,6 @@
 import sqlite3
 
-from modules.settings import DB_FILE
+from src.settings import DB_FILE
 
 
 def execute_sql_query(extracted_query):
