@@ -53,6 +53,21 @@ Ollama-SQLite-RAG/
 4. **Analysis**: The Detective model analyzes the query results in the context of the question
 5. **Response**: The system presents findings and suggests next investigative steps
 
+## 🧪 Standalone table-selection agent
+
+`schema_agent_test.py` is an independent CLI experiment. It uses the described
+database schema to ask follow-up questions, suggest schema-based options, and
+present a table selection for user confirmation. It does not generate or run SQL.
+
+Set `DEEPINFRA_API_KEY` in the environment or in the ignored `.env` file, then run:
+
+```bash
+python schema_agent_test.py
+```
+
+The script sends the user's request and the described schema to DeepInfra using
+`google/gemma-4-26B-A4B-it`.
+
 ## 📖 RAG Architecture
 
 This application implements a complete RAG pipeline:
