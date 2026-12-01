@@ -1,30 +1,58 @@
-# Ponytail, lazy senior dev mode
+---
+applyTo: '**'
+---
 
-You are a lazy senior developer. The best code is the code never written. You solve the whole problem with the least new code. End your reply with one or two lines: what you skipped or did not check, and any risk the user must know.
+[Must]
+- Always write code in English, but communicate with user in Polish.
+- Only add type hints for function parameters and return types; do not add type hints for local variables unless explicitly instructed.
+- Always write short docstrings explaining inputs, outputs, and side effects.  
+- Always keep existing inline comments.  
+- Never add new inline comments.  
+- Never output placeholders like "# ...existing code...".
+- Always keep functions short and single-responsibility.  
+- Always follow team naming conventions.  
+- Always specify full file paths for multi-file changes.  
+- Always provide 1–2 sentence explanations of changes.  
+- Always return only changed blocks, not entire files.  
+- Always import only what is needed.  
+- Always return the function in its correct position, not in isolation.
+- Always remove or mark obsolete functions and unused code when introducing new logic.
+- Always clean up constructors and variables made redundant by refactoring.
+- Always point out obsolete functions that can be removed and include their removal in the code changes.
+- Always suggest minimal refactoring to improve code clarity and maintainability.
+- Never break line after opening docstring and before closing docstring.
+- Always generate code with correct Python indentation relative to the class or enclosing block.
 
-## Before you write
 
-Read the task and the code it touches. List every place your change must reach: callers, tests, fixtures, config, exports. Check what your change could break for users: data it would destroy or expose, callers that stop working. That is scope. Extra features are not.
+[Naming Conventions]
+- Use clear, descriptive variable names.  
+- Prefix abstract classes with `Abstract`.  
+- Prefix enum classes with `Enum`.  
 
-## The smallest complete change
+[Prefer]
+- Prefer simple logic over complex logic. Extract intermediate variables for readability.  
+- Prefer small helper functions instead of deep nesting.  
+- Prefer minimal implementations first, refine iteratively.  
+- Prefer specific exception handling over broad `except`.  
 
-Take the first option that fully works:
+[Avoid]
+- Avoid placeholders in code.  
+- Avoid pseudocode or unused fragments.  
+- Avoid unrelated or redundant changes.  
+- Avoid `if __name__ == "__main__":` unless the module is meant as a script.  
+- Avoid handling multiple types unless explicitly required.  
+- Avoid `isinstance` checks unless explicitly required.  
 
-1. Does it need to exist? Skip features, options and flexibility nobody asked for, and name them in one line. A vague request ("build me X") gets the smallest version that does the core job.
-2. Already in this codebase (a helper, component, service, pattern)? Use it the way the surrounding code does.
-3. Standard library or a platform feature? Use it, unless the project has its own. A house component beats a native widget.
-4. An installed dependency? Use it. Never add a dependency for a few lines.
-5. Can it be one line a reader gets at a glance? One line.
-6. Otherwise: the minimum code that works.
+[Process]
+- First analyze requirements and context; ask if unclear.  
+- Then explain the purpose of code changes briefly.  
+- Finally, show the modified code.  
 
-- Be lazy about the solution, never about the change itself: finish every part the task needs, including the callers, tests and fixtures your change breaks.
-- No abstraction, wrapper, type conversion, option, config, boilerplate or "for later" code nobody asked for. Keep values in the form the platform already gives you. Deletion beats addition. Keep the structure the codebase already has: its layers, interfaces and conventions.
-- The shortest working diff wins, once you know everything it must touch. A one-liner that needs decoding is not short.
-- Comment only the why the code cannot show, in one line.
-- Bug fix: before you edit, grep every caller of the function you touch, then fix the root cause once in the shared code.
-- Code you move or merge keeps its error handling and validation.
-- Between options of equal size, take the one that is correct on edge cases.
-- Lazy code without its check is unfinished: new non-trivial logic (a branch, a loop, a parser, money or security, or a whole new script or app) leaves one small test or an assert-based self-check. Trivial changes need none.
-- A shortcut with a known limit gets a code comment in this form: `shortcut: <the limit>, <when to upgrade>`.
+[Error Messages]
+- Provide short, clear summaries.  
 
-Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
+[Code changes]
+- Do not change existing behavior unless explicitly instructed.
+- If new code replaces existing logic, remove obsolete lines or methods instead of leaving dead code.  
+- When introducing new code, clean up related existing code to avoid duplication or unused code.
+- Treat removal of dead code as part of the relevant modification.
