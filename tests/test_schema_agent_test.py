@@ -4,7 +4,6 @@ from schema_agent_test import (
     AVAILABLE_TABLE_NAMES,
     TableSelectionTurn,
     run_agent,
-    validate_response,
 )
 
 
@@ -13,27 +12,23 @@ def test_internal_solution_table_is_not_available():
 
 
 def test_rejects_tables_not_in_the_usable_schema():
-    response = TableSelectionTurn(
-        message="Gotowe",
-        suggestions=[],
-        selected_tables=["solution"],
-        ready=True,
-    )
-
-    with pytest.raises(ValueError, match="outside the usable schema"):
-        validate_response(response)
+    with pytest.raises(ValueError, match="Unknown tables: solution"):
+        TableSelectionTurn(
+            message="Gotowe",
+            suggestions=[],
+            selected_tables=["solution"],
+            ready=True,
+        )
 
 
 def test_ready_response_must_select_at_least_one_table():
-    response = TableSelectionTurn(
-        message="Gotowe",
-        suggestions=[],
-        selected_tables=[],
-        ready=True,
-    )
-
-    with pytest.raises(ValueError, match="without choosing tables"):
-        validate_response(response)
+    with pytest.raises(ValueError, match="must select at least one table"):
+        TableSelectionTurn(
+            message="Gotowe",
+            suggestions=[],
+            selected_tables=[],
+            ready=True,
+        )
 
 
 def test_agent_clarifies_then_waits_for_user_confirmation(monkeypatch):
@@ -68,14 +63,14 @@ def test_agent_clarifies_then_waits_for_user_confirmation(monkeypatch):
             )()
 
     client = FakeClient()
-    user_replies = iter(["osoba", "tak"])
+    user_replies = iter(["person", "yes"])
     monkeypatch.setattr("builtins.input", lambda _prompt: next(user_replies))
-    selection = run_agent(client, "Szukam danych o osobie")
+    selection = run_agent(client, "I am looking for information about a person")
 
     assert selection == ["person"]
     assert len(client.chat.completions.calls) == 2
     assert all(call["max_retries"] == 2 for call in client.chat.completions.calls)
     assert client.chat.completions.calls[1]["messages"][-1] == {
         "role": "user",
-        "content": "osoba",
+        "content": "person",
     }

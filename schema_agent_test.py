@@ -5,7 +5,7 @@ from typing import List, Optional
 import instructor
 from dotenv import load_dotenv
 from openai import OpenAI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from src.database.custom_db_schema import DESCRIBED_DB_SCHEMA
 
@@ -43,8 +43,22 @@ class TableSelectionTurn(BaseModel):
     selected_tables: List[str] = Field(description="Current candidate tables, using their exact schema names.")
     ready: bool = Field(description="True only when the user's goal and required tables are clear.")
 
+    @field_validator("selected_tables")
+    @classmethod
+    def validate_selected_tables(cls, tables: List[str]) -> List[str]:
+        invalid_tables = set(tables) - AVAILABLE_TABLE_NAMES
+        if invalid_tables:
+            raise ValueError("Unknown tables: " + ", ".join(sorted(invalid_tables)))
+        return tables
 
-def create_client():
+    @model_validator(mode="after")
+    def validate_ready_selection(self) -> "TableSelectionTurn":
+        if self.ready and not self.selected_tables:
+            raise ValueError("A ready response must select at least one table.")
+        return self
+
+
+def create_openai_client():
     api_key = os.getenv("DEEPINFRA_API_KEY")
     if not api_key:
         raise RuntimeError("Set DEEPINFRA_API_KEY in the environment or in the repository .env file.")
@@ -56,16 +70,6 @@ def create_client():
         ),
         mode=instructor.Mode.JSON,
     )
-
-
-def validate_response(response: TableSelectionTurn) -> None:
-    invalid_tables = set(response.selected_tables) - AVAILABLE_TABLE_NAMES
-    if invalid_tables:
-        raise ValueError(
-            "The agent returned table names outside the usable schema: " + ", ".join(sorted(invalid_tables))
-        )
-    if response.ready and not response.selected_tables:
-        raise ValueError("The agent marked the selection ready without choosing tables.")
 
 
 def read_user_message(prompt: str) -> str:
@@ -88,9 +92,8 @@ def run_agent(client, initial_request: str) -> Optional[List[str]]:
             messages=messages[-30:],  # Keep only the last 30 messages to avoid exceeding context length
             response_model=TableSelectionTurn,
             temperature=0.0,
-            max_retries=2,
+            max_retries=0,
         )
-        validate_response(response)
 
         print(f"\nAgent: {response.message}")
         if response.suggestions:
@@ -125,7 +128,7 @@ def main() -> None:
     if initial_request.lower() in {"/quit", "quit", "exit"}:
         return
 
-    selected_tables = run_agent(create_client(), initial_request)
+    selected_tables = run_agent(create_openai_client(), initial_request)
     if selected_tables is not None:
         print("\nConfirmed selection: " + ", ".join(selected_tables))
 
