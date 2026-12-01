@@ -1,8 +1,8 @@
 import pytest
 
-from schema_agent_test import (
-    AVAILABLE_TABLE_NAMES,
-    TableSelectionTurn,
+from agent.data_model import TableSelectionTurn
+from agent.prompt import AVAILABLE_TABLE_NAMES
+from main_agent import (
     run_agent,
 )
 
@@ -64,8 +64,9 @@ def test_agent_clarifies_then_waits_for_user_confirmation(monkeypatch):
 
     client = FakeClient()
     user_replies = iter(["person", "yes"])
+    monkeypatch.setattr("main_agent.get_deepinfra_client", lambda: client)
     monkeypatch.setattr("builtins.input", lambda _prompt: next(user_replies))
-    selection = run_agent(client, "I am looking for information about a person")
+    selection = run_agent("I am looking for information about a person")
 
     assert selection == ["person"]
     assert len(client.chat.completions.calls) == 2
