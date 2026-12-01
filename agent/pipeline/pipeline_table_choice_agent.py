@@ -1,5 +1,5 @@
 from agent.llm import get_deepinfra_client, get_deepinfra_response
-from agent.prompt import SCHEMA_AGENT_PROMPT
+from agent.pipeline.table_choice_agent.prompt import SCHEMA_AGENT_PROMPT
 
 
 def read_user_message(prompt: str) -> str:

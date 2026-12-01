@@ -2,7 +2,7 @@ from typing import List
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from agent.prompt import AVAILABLE_TABLE_NAMES
+from agent.pipeline.table_choice_agent.prompt import AVAILABLE_TABLE_NAMES
 
 
 class TableSelectionTurn(BaseModel):

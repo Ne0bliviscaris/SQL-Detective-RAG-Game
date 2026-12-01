@@ -2,13 +2,13 @@
 
 from dotenv import load_dotenv
 
-from agent.pipeline.table_choice_agent import table_choice_agent
+from agent.pipeline.pipeline_table_choice_agent import table_choice_agent
 
 
 def main():
     load_dotenv()
     selected_tables = table_choice_agent()
-    print("Final selected tables:", selected_tables)
+    print("\n\nFinal selected tables:", selected_tables)
 
 
 if __name__ == "__main__":

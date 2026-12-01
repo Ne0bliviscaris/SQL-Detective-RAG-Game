@@ -4,7 +4,7 @@ from typing import List
 import instructor
 from openai import OpenAI
 
-from agent.data_model import TableSelectionTurn
+from agent.pipeline.table_choice_agent.data_model import TableSelectionTurn
 
 MODEL = "google/gemma-4-26B-A4B-it"
 

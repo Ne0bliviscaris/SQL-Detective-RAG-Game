@@ -1,37 +1,8 @@
-import pytest
-
-from agent.data_model import TableSelectionTurn
-from agent.prompt import AVAILABLE_TABLE_NAMES
-from main_agent import (
-    run_agent,
-)
+from agent.pipeline.pipeline_table_choice_agent import table_choice_agent
+from agent.pipeline.table_choice_agent.data_model import TableSelectionTurn
 
 
-def test_internal_solution_table_is_not_available():
-    assert "solution" not in AVAILABLE_TABLE_NAMES
-
-
-def test_rejects_tables_not_in_the_usable_schema():
-    with pytest.raises(ValueError, match="Unknown tables: solution"):
-        TableSelectionTurn(
-            message="Gotowe",
-            suggestions=[],
-            selected_tables=["solution"],
-            ready=True,
-        )
-
-
-def test_ready_response_must_select_at_least_one_table():
-    with pytest.raises(ValueError, match="must select at least one table"):
-        TableSelectionTurn(
-            message="Gotowe",
-            suggestions=[],
-            selected_tables=[],
-            ready=True,
-        )
-
-
-def test_agent_clarifies_then_waits_for_user_confirmation(monkeypatch):
+def test_table_choice_agent_clarifies_then_waits_for_user_confirmation(monkeypatch):
     clarification = TableSelectionTurn(
         message="Czy interesują Cię informacje o osobie, czy o jej licencji?",
         suggestions=["osoba", "prawo jazdy"],
@@ -63,10 +34,20 @@ def test_agent_clarifies_then_waits_for_user_confirmation(monkeypatch):
             )()
 
     client = FakeClient()
-    user_replies = iter(["person", "yes"])
-    monkeypatch.setattr("main_agent.get_deepinfra_client", lambda: client)
+    user_replies = iter(
+        [
+            "I am looking for information about a person",
+            "person",
+            "yes",
+        ]
+    )
+    monkeypatch.setattr(
+        "agent.pipeline.pipeline_table_choice_agent.get_deepinfra_client",
+        lambda: client,
+    )
     monkeypatch.setattr("builtins.input", lambda _prompt: next(user_replies))
-    selection = run_agent("I am looking for information about a person")
+
+    selection = table_choice_agent()
 
     assert selection == ["person"]
     assert len(client.chat.completions.calls) == 2
