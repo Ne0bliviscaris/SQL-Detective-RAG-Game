@@ -58,7 +58,8 @@ class TableSelectionTurn(BaseModel):
         return self
 
 
-def create_openai_client():
+def get_deepinfra_client(messages: Optional[List[dict]] = None) -> TableSelectionTurn:
+    """Get LLM response from DeepInfra's OpenAI-compatible API, using the schema agent prompt."""
     api_key = os.getenv("DEEPINFRA_API_KEY")
     if not api_key:
         raise RuntimeError("Set DEEPINFRA_API_KEY in the environment or in the repository .env file.")
@@ -72,6 +73,17 @@ def create_openai_client():
     )
 
 
+def get_deepinfra_response(client: OpenAI, messages: List[dict]) -> TableSelectionTurn:
+    """Get LLM response from DeepInfra's OpenAI-compatible API, using the schema agent prompt."""
+    return client.chat.completions.create(
+        model=MODEL,
+        messages=messages[-30:],  # Keep only the last 30 messages to avoid exceeding context length
+        response_model=TableSelectionTurn,
+        temperature=0.0,
+        max_retries=2,
+    )
+
+
 def read_user_message(prompt: str) -> str:
     while True:
         message = input(prompt).strip()
@@ -80,32 +92,25 @@ def read_user_message(prompt: str) -> str:
         print("Message cannot be empty.")
 
 
-def run_agent(client, initial_request: str) -> Optional[List[str]]:
+def run_agent(initial_request: str) -> Optional[List[str]]:
     messages = [
         {"role": "system", "content": SCHEMA_AGENT_PROMPT},
         {"role": "user", "content": initial_request},
     ]
+    client = get_deepinfra_client()
 
     while True:
-        response = client.chat.completions.create(
-            model=MODEL,
-            messages=messages[-30:],  # Keep only the last 30 messages to avoid exceeding context length
-            response_model=TableSelectionTurn,
-            temperature=0.0,
-            max_retries=0,
-        )
+        response = get_deepinfra_response(client, messages)
+        display_agent_response(response)
 
-        print(f"\nAgent: {response.message}")
-        if response.suggestions:
-            print("Available options:")
-            for suggestion in response.suggestions:
-                print(f"- {suggestion}")
-
+        # Finish if user confirms the selection
         if response.ready:
             print("Selected tables: " + ", ".join(response.selected_tables))
             user_message = read_user_message("Type 'yes' to confirm, or describe a correction (/quit to exit): ")
             if user_message.lower() in {"yes", "y"}:
                 return response.selected_tables
+
+        # Continue asking for clarification
         else:
             if response.selected_tables:
                 print("Current candidates: " + ", ".join(response.selected_tables))
@@ -122,13 +127,22 @@ def run_agent(client, initial_request: str) -> Optional[List[str]]:
         )
 
 
+def display_agent_response(response):
+    """Display the agent's message and any suggestions to the user."""
+    print(f"\nAgent: {response.message}")
+    if response.suggestions:
+        print("Available options:")
+        for suggestion in response.suggestions:
+            print(f"- {suggestion}")
+
+
 def main() -> None:
     load_dotenv()
     initial_request = read_user_message("What are you looking for in the database? (/quit to exit): ")
     if initial_request.lower() in {"/quit", "quit", "exit"}:
         return
 
-    selected_tables = run_agent(create_openai_client(), initial_request)
+    selected_tables = run_agent(initial_request)
     if selected_tables is not None:
         print("\nConfirmed selection: " + ", ".join(selected_tables))
 
