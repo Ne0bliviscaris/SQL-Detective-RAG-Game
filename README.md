@@ -53,6 +53,12 @@ Ollama-SQLite-RAG/
 4. **Analysis**: The Detective model analyzes the query results in the context of the question
 5. **Response**: The system presents findings and suggests next investigative steps
 
+## Proposed agent architecture
+
+The state machine for the planned SQL and evidence-analysis agent is documented in
+[docs/agent-state-machine.md](docs/agent-state-machine.md). It describes a proposed
+workflow; it is not yet implemented.
+
 ## 🧪 Standalone table-selection agent
 
 `schema_agent_test.py` is an independent CLI experiment. It uses the described
