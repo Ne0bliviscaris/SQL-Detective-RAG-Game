@@ -1,5 +1,6 @@
 from agent.state_machine.controller import StateMachineController
-from agent.state_machine.state_models import CaseState, EnumAgentState
+from agent.state_machine.agent_state_models import EnumAgentState
+from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.data_model import AnalyzedRequest
 
 

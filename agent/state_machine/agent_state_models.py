@@ -4,6 +4,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from agent.state_machine.case_state_models import CaseState
+
 
 class EnumAgentState(str, Enum):
     """Name each state reachable by the agent controller."""
@@ -16,25 +18,6 @@ class EnumAgentState(str, Enum):
     REPAIR_OR_CLARIFY = "REPAIR_OR_CLARIFY"
     ANALYZE_AND_RESPOND = "ANALYZE_AND_RESPOND"
     REPORT_ERROR = "REPORT_ERROR"
-
-
-class EnumCaseStatus(str, Enum):
-    """Describe the progress of the current investigation."""
-
-    INVESTIGATING = "investigating"
-    AWAITING_CLARIFICATION = "awaiting_clarification"
-    SOLVED = "solved"
-
-
-class CaseState(BaseModel):
-    """Store investigation data that survives individual turns."""
-
-    case_goal: str = "Solve the SQL Murder Mystery case."
-    active_lead_id: str | None = None
-    selected_lead_id: str | None = None
-    verified_facts: list[dict[str, Any]] = Field(default_factory=list)
-    open_leads: list[dict[str, Any]] = Field(default_factory=list)
-    status: EnumCaseStatus = EnumCaseStatus.INVESTIGATING
 
 
 class TurnState(BaseModel):

@@ -1,6 +1,7 @@
 from typing import Any, Callable
 
-from agent.state_machine.state_models import CaseState, EnumAgentState, StateResult, TurnState
+from agent.state_machine.agent_state_models import EnumAgentState, StateResult, TurnState
+from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.state import run_analyze_request
 from agent.state_machine.states.wait_for_player.state import run_wait_for_player
 from src.llm.providers import deepinfra_client

@@ -1,4 +1,5 @@
-from agent.state_machine.state_models import CaseState, EnumAgentState, StateResult, TurnState
+from agent.state_machine.agent_state_models import EnumAgentState, StateResult, TurnState
+from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.data_model import (
     AnalyzedRequest,
     ValidatedSourcePlan,

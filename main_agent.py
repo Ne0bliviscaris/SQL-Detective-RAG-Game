@@ -2,8 +2,8 @@
 
 from dotenv import load_dotenv
 
+from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.controller import StateMachineController
-from agent.state_machine.state_models import CaseState
 
 
 def main() -> None:

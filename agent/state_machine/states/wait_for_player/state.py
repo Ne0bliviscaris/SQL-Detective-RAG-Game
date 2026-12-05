@@ -1,6 +1,7 @@
 from typing import Any
 
-from agent.state_machine.state_models import CaseState, EnumAgentState, StateResult, TurnState
+from agent.state_machine.agent_state_models import EnumAgentState, StateResult, TurnState
+from agent.state_machine.case_state_models import CaseState
 
 
 def run_wait_for_player(case_state: CaseState, turn_state: TurnState, _client: Any = None) -> StateResult:

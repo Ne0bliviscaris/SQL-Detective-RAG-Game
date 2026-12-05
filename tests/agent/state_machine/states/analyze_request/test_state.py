@@ -1,4 +1,5 @@
-from agent.state_machine.state_models import CaseState, EnumAgentState, TurnState
+from agent.state_machine.agent_state_models import EnumAgentState, TurnState
+from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.data_model import AnalyzedRequest
 from agent.state_machine.states.analyze_request.state import run_analyze_request
 from src.llm import providers
