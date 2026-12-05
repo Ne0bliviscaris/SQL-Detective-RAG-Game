@@ -21,7 +21,8 @@ class EnumAgentState(str, Enum):
 
 
 class TurnState(BaseModel):
-    """Store state and evidence belonging to one player turn."""
+    """Store state and evidence belonging to one player turn.
+    Default values represent wait_for_player state, which is the initial state."""
 
     turn_id: str = Field(default_factory=lambda: str(uuid4()))
     player_question: str

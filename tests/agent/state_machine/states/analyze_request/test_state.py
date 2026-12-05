@@ -5,24 +5,7 @@ from agent.state_machine.states.analyze_request.state import run_analyze_request
 from src.llm import providers
 
 
-class FakeCompletions:
-    def __init__(self, response: AnalyzedRequest) -> None:
-        self.response = response
-
-    def create(self, **kwargs):
-        return self.response
-
-
-class FakeClient:
-    def __init__(self, response: AnalyzedRequest) -> None:
-        self.chat = type(
-            "Chat",
-            (),
-            {"completions": FakeCompletions(response)},
-        )()
-
-
-def test_analyze_request_returns_validated_source_plan(monkeypatch):
+def test_analyze_request_returns_validated_source_plan(monkeypatch, fake_client_factory):
     response = AnalyzedRequest(
         status="ready",
         intent="Find the crime report for one city and date.",
@@ -35,7 +18,7 @@ def test_analyze_request_returns_validated_source_plan(monkeypatch):
         message="The crime-scene report contains the requested information.",
     )
 
-    monkeypatch.setattr(providers, "OPENAI_CLIENT", FakeClient(response))
+    monkeypatch.setattr(providers, "OPENAI_CLIENT", fake_client_factory(response))
 
     result = run_analyze_request(
         CaseState(),
@@ -46,7 +29,7 @@ def test_analyze_request_returns_validated_source_plan(monkeypatch):
     assert result.turn_state.selected_source_plan["tables"] == ["crime_scene_report"]
 
 
-def test_analyze_request_routes_missing_information_to_clarification(monkeypatch):
+def test_analyze_request_routes_missing_information_to_clarification(monkeypatch, fake_client_factory):
     response = AnalyzedRequest(
         status="needs_clarification",
         intent="Find a crime report.",
@@ -59,7 +42,7 @@ def test_analyze_request_routes_missing_information_to_clarification(monkeypatch
         message="The city is required.",
     )
 
-    monkeypatch.setattr(providers, "OPENAI_CLIENT", FakeClient(response))
+    monkeypatch.setattr(providers, "OPENAI_CLIENT", fake_client_factory(response))
 
     result = run_analyze_request(
         CaseState(),

@@ -16,7 +16,7 @@ def main() -> None:
         if question.lower() in {"quit", "exit"}:
             return
 
-        result = controller.run_player_turn(question)
+        result = controller.wait_for_player(question)
         if result.message:
             print(result.message)
 
