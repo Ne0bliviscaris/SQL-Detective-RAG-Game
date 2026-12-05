@@ -18,19 +18,14 @@ evidence-reference checks. An LLM proposes structured interpretations and plans.
 
 ```mermaid
 flowchart TD
-    WAIT_FOR_PLAYER --> UNDERSTAND_REQUEST
+    WAIT_FOR_PLAYER --> ANALYZE_REQUEST
+    ANALYZE_REQUEST -->|Intent and source plan are valid| PLAN_AND_VALIDATE_QUERY
+    ANALYZE_REQUEST -->|Information is missing or ambiguous| ASK_CLARIFICATION
 
-    UNDERSTAND_REQUEST -->|Request is clear| CHOOSE_TABLES
-    UNDERSTAND_REQUEST -->|Information is missing or ambiguous| ASK_CLARIFICATION
-    UNDERSTAND_REQUEST -->|Request is unsupported| ASK_CLARIFICATION
-
-    CHOOSE_TABLES -->|Source plan is valid| PLAN_AND_VALIDATE_QUERY
-    CHOOSE_TABLES -->|Tables or relationships are ambiguous| ASK_CLARIFICATION
-
-    PLAN_AND_VALIDATE_QUERY -->|QuerySpec and SQL are valid| EXECUTE_QUERY
+    PLAN_AND_VALIDATE_QUERY -->|Validated safe read-only query| EXECUTE_QUERY
     PLAN_AND_VALIDATE_QUERY -->|Meaning-changing information is missing| ASK_CLARIFICATION
-    PLAN_AND_VALIDATE_QUERY -->|Missing table or relationship| CHOOSE_TABLES
-    PLAN_AND_VALIDATE_QUERY -->|Repair budget is exhausted or SQL is unsafe| REPORT_ERROR
+    PLAN_AND_VALIDATE_QUERY -->|Missing table or relationship| ANALYZE_REQUEST
+    PLAN_AND_VALIDATE_QUERY -->|Validation or repair budget is exhausted| REPORT_ERROR
 
     EXECUTE_QUERY -->|Rows returned| ANALYZE_AND_RESPOND
     EXECUTE_QUERY -->|No rows, unexpected shape, or execution error| REPAIR_OR_CLARIFY
@@ -39,28 +34,26 @@ flowchart TD
     REPAIR_OR_CLARIFY -->|Player interpretation is required| ASK_CLARIFICATION
     REPAIR_OR_CLARIFY -->|Repair budget is exhausted or result is unsafe| REPORT_ERROR
 
-    ASK_CLARIFICATION -->|Resume understanding| UNDERSTAND_REQUEST
-    ASK_CLARIFICATION -->|Resume table selection| CHOOSE_TABLES
+    ASK_CLARIFICATION -->|Resume request analysis| ANALYZE_REQUEST
     ASK_CLARIFICATION -->|Resume query planning| PLAN_AND_VALIDATE_QUERY
     ASK_CLARIFICATION -->|Resume repair| REPAIR_OR_CLARIFY
 
-    ANALYZE_AND_RESPOND -->|Evidence and notes are valid| WAIT_FOR_PLAYER
+    ANALYZE_AND_RESPOND -->|Progress through the case| WAIT_FOR_PLAYER
     ANALYZE_AND_RESPOND -->|Evidence reference or persistence fails| REPORT_ERROR
 ```
 
 ## State responsibilities
 
-| State | Executor | Responsibility |
-|---|---|---|
-| `WAIT_FOR_PLAYER` | Code | Read player input or lead selection, load the case, and create a new turn. |
-| `UNDERSTAND_REQUEST` | LLM + Code | Interpret the request using game and database context; identify support, assumptions, ambiguity, and missing information. |
-| `ASK_CLARIFICATION` | Code + LLM | Ask for missing information and persist `pending_state` plus `pending_context` until the player responds. |
-| `CHOOSE_TABLES` | LLM + Code | Choose the smallest suitable table set and validate its relationship path against the schema registry. |
-| `PLAN_AND_VALIDATE_QUERY` | LLM + Code | Create a structured query plan, build parameterized SQL, and validate every clause and table reference. |
-| `EXECUTE_QUERY` | Tool + Code | Execute one approved read-only SQLite statement and return rows with record references. |
-| `REPAIR_OR_CLARIFY` | Code + LLM | Classify empty or failed results, propose only safe corrections, or ask the player for meaning-changing choices. |
-| `ANALYZE_AND_RESPOND` | LLM + Code + Tool | Analyze evidence, validate citations, create independent leads and notes, and present the response. |
-| `REPORT_ERROR` | Code | Stop after the repair budget or policy limit, preserve state, and return an explicit non-success-shaped error. |
+| State | Executor | Primary input | Primary output | Responsibility |
+|---|---|---|---|---|
+| `WAIT_FOR_PLAYER` | Code | Player text or lead selection | A normalized question or selected lead | Load the case and initialize a new turn. |
+| `ANALYZE_REQUEST` | LLM + Code | Player question, case context, and database schema | Supported intent and validated source plan with required tables and relationships | Determine what the player wants to know and where the answer can be found. |
+| `ASK_CLARIFICATION` | Code + LLM | Missing information, ambiguity, and pending state | Player clarification merged into the pending context | Block progression until the active issue is resolved. |
+| `PLAN_AND_VALIDATE_QUERY` | LLM + Code | Supported intent, assumptions, and validated source plan | Validated, parameterized, read-only SQL with bound parameters | Plan and validate every SQL clause without changing the source plan. |
+| `EXECUTE_QUERY` | Tool + Code | Approved SQL, parameters, and result limit | Rows, column names, record references, and execution metadata | Execute exactly one approved SQLite query. |
+| `REPAIR_OR_CLARIFY` | Code + LLM | Empty, failed, or unexpected execution result | Safe revised plan or a clarification request | Repair only when the original request meaning is preserved. |
+| `ANALYZE_AND_RESPOND` | LLM + Code + Tool | Validated result rows, record references, and case context | Evidence-backed response, persisted lead notes, and next leads | Analyze results, validate citations, and let the player choose the next step. |
+| `REPORT_ERROR` | Code | Error category, failed state, and exhausted recovery attempts | Explicit error and allowed recovery options | Stop without producing a success-shaped fallback. |
 
 ## Shared state
 
@@ -81,7 +74,7 @@ text and must remain valid even when an LLM response is rejected.
 
 - `turn_id`: unique identifier for the current interaction.
 - `user_request`: original player text.
-- `understood_request`: normalized request returned by the request-understanding step.
+- `analyzed_request`: normalized intent and validated source plan.
 - `pending_state`: state to resume after clarification.
 - `pending_context`: the context required by that state.
 - `clarification_question`: question shown to the player.
@@ -125,14 +118,14 @@ missing information stores `pending_state` and `pending_context`, transitions to
 
 - updated `CaseState`,
 - initialized `TurnState`,
-- transition to `UNDERSTAND_REQUEST`.
+- transition to `ANALYZE_REQUEST`.
 
 **Error routing**
 
 - missing input: stay in `WAIT_FOR_PLAYER`,
 - unknown lead ID: report a player-correctable choice error.
 
-### `UNDERSTAND_REQUEST`
+### `ANALYZE_REQUEST`
 
 **Executor:** LLM plus code.
 
@@ -152,7 +145,8 @@ missing information stores `pending_state` and `pending_context`, transitions to
 - read-only database restriction,
 - excluded `solution` table,
 - known facts and open leads,
-- case goal.
+- case goal,
+- table descriptions, row meanings, columns, types, and registered relationships.
 
 The schema is static and may be cached. It should describe table meaning, columns, types,
 row meaning, primary keys, and registered relationships. The state must not pass a live
@@ -161,36 +155,56 @@ answer or query results as hidden game context.
 **Transformations**
 
 1. build the game-context prompt,
-2. ask the LLM for a structured request interpretation,
+2. ask the LLM to interpret the intent and propose the smallest useful source plan,
 3. validate the response with Pydantic,
 4. identify requested facts, assumptions, missing information, ambiguity, and support,
-5. preserve unsupported portions instead of silently discarding them.
+5. validate exact table and relationship identifiers against the schema registry,
+6. reject free-form join SQL,
+7. preserve unsupported portions instead of silently discarding them,
+8. build a `ValidatedSourcePlan`.
 
 A suitable output model:
 
 ```python
-class UnderstoodRequest(BaseModel):
-    """Describe the player request and its remaining uncertainty."""
+class AnalyzedRequest(BaseModel):
+    """Describe the player intent and proposed database sources."""
+
     status: Literal["supported", "partially_supported", "unsupported", "ambiguous"]
+    intent: str
     requested_facts: list[str]
     assumptions: list[str]
     missing_information: list[str]
-    candidate_concepts: list[str]
+    base_table: str | None
+    relationship_ids: list[str]
     clarifying_question: str | None
     message: str
 ```
 
+Validated code output:
+
+```python
+class ValidatedSourcePlan(BaseModel):
+    """Contain trusted FROM and JOIN instructions."""
+
+    base_table: str
+    join_relationships: list[dict]
+```
+
 **Outputs**
 
-- `UnderstoodRequest`,
+- `AnalyzedRequest`,
+- `ValidatedSourcePlan`,
 - normalized request and assumptions,
-- transition to `CHOOSE_TABLES`, `ASK_CLARIFICATION`, or an explicit unsupported response.
+- transition to `PLAN_AND_VALIDATE_QUERY` or `ASK_CLARIFICATION`.
 
 **Error routing**
 
 - malformed structured output: bounded model retry,
+- unknown table or relationship: reject and retry source selection,
 - unresolved key information: `ASK_CLARIFICATION`,
-- unsupported request: explain limits and wait for a revised request,
+- semantic ambiguity: `ASK_CLARIFICATION`,
+- unsupported request: explain the limits and ask for a supported revision through
+  `ASK_CLARIFICATION`,
 - exhausted retries: `REPORT_ERROR`.
 
 ### `ASK_CLARIFICATION`
@@ -227,73 +241,12 @@ class UnderstoodRequest(BaseModel):
 
 **Routing**
 
-- return to `UNDERSTAND_REQUEST`,
-- return to `CHOOSE_TABLES`,
+- return to `ANALYZE_REQUEST`,
 - return to `PLAN_AND_VALIDATE_QUERY`,
 - return to `REPAIR_OR_CLARIFY`.
 
 The player must clarify the active issue before the controller advances. A UI loop may
 implement this asynchronously, but it must persist the same state.
-
-### `CHOOSE_TABLES`
-
-**Executor:** generative LLM plus code.
-
-**Inputs**
-
-- understood request,
-- described database schema,
-- `pending_context`,
-- any already selected tables.
-
-**Context passed to the LLM**
-
-- table names and descriptions,
-- row meaning,
-- column names and types,
-- join hints,
-- relationship definitions,
-- excluded tables and restrictions.
-
-**Transformations**
-
-1. ask the LLM for the smallest useful source plan,
-2. validate exact table names,
-3. validate exact column names,
-4. validate relationships against the schema registry,
-5. reject free-form join SQL,
-6. build a source plan containing the base table and ordered registered relationships.
-
-A suitable source-plan model:
-
-```python
-class SourcePlan(BaseModel):
-    """Identify the validated tables used by one query."""
-    base_table: str
-    relationship_ids: list[str]
-    reason: str
-```
-
-**Validated output**
-
-```python
-class ValidatedSourcePlan(BaseModel):
-    """Contain the trusted FROM and JOIN instructions."""
-    base_table: str
-    join_relationships: list[dict]
-```
-
-**Outputs**
-
-- `ValidatedSourcePlan`,
-- transition to `PLAN_AND_VALIDATE_QUERY`.
-
-**Error routing**
-
-- unknown table or column: reject and retry planning,
-- missing relationship path: ask for clarification or report unsupported coverage,
-- semantic ambiguity: `ASK_CLARIFICATION`,
-- exhausted bounded retries: `REPORT_ERROR`.
 
 ### `PLAN_AND_VALIDATE_QUERY`
 
@@ -302,7 +255,7 @@ class ValidatedSourcePlan(BaseModel):
 **Inputs**
 
 - original player request,
-- assumptions from `UNDERSTAND_REQUEST`,
+- intent and assumptions from `ANALYZE_REQUEST`,
 - `ValidatedSourcePlan`,
 - schema and relationship registry,
 - active lead context.
@@ -337,6 +290,7 @@ A suitable plan model:
 ```python
 class QuerySpec(BaseModel):
     """Describe SQL clauses without inventing table joins or SQL text."""
+
     select: list[str]
     where: list[Predicate]
     order_by: list[OrderClause]
@@ -350,18 +304,23 @@ The maximum executed-row cap is a policy value set by code, not by the LLM. A
 
 **Outputs**
 
-- `query_spec`,
-- parameterized `sql`,
+- a validated `QuerySpec`,
+- validated, parameterized read-only `sql`,
 - bound `parameters`,
-- execution metadata,
+- the approved table and result-limit metadata,
 - transition to `EXECUTE_QUERY`.
+
+Only this validated output is allowed to leave the state. Unvalidated or unsafe SQL is
+never passed to `EXECUTE_QUERY`.
 
 **Error routing**
 
 - missing meaning-changing information: `ASK_CLARIFICATION`,
 - invalid column or operator: bounded model retry,
-- missing table or relationship: `CHOOSE_TABLES`,
-- unsafe SQL or protected table: `REPORT_ERROR`,
+- missing table or relationship: `ANALYZE_REQUEST`,
+- unsafe or non-read-only SQL: reject it inside this state and use the bounded repair path;
+  if repair cannot produce a valid query, transition to `REPORT_ERROR`,
+- protected table reference: reject it inside this state and report an explicit policy error,
 - exhausted retries: `REPORT_ERROR`.
 
 ### `EXECUTE_QUERY`
@@ -436,7 +395,7 @@ Examples:
 
 - SQLite syntax error after model output: bounded return to
   `PLAN_AND_VALIDATE_QUERY`,
-- missing join: return to `CHOOSE_TABLES`,
+- missing join: return to `ANALYZE_REQUEST`,
 - empty result due to an ambiguous date or name: ask the player,
 - empty result with a contradictory filter: propose a meaning-preserving revision,
 - protected-table or write-statement attempt: `REPORT_ERROR`,
@@ -486,6 +445,7 @@ A suitable lead model:
 ```python
 class Lead(BaseModel):
     """Describe one independent investigation direction."""
+
     lead_id: str
     question: str
     evidence_references: list[str]
@@ -558,8 +518,8 @@ ambiguities.
 ## Implementation order
 
 1. Define Pydantic contracts and test state transitions without model calls.
-2. Implement `WAIT_FOR_PLAYER`, `UNDERSTAND_REQUEST`, and `ASK_CLARIFICATION`.
-3. Implement `CHOOSE_TABLES` and its relationship registry.
+2. Implement `WAIT_FOR_PLAYER`, `ANALYZE_REQUEST`, and `ASK_CLARIFICATION`.
+3. Implement the relationship registry and `ValidatedSourcePlan`.
 4. Implement `PLAN_AND_VALIDATE_QUERY`, SQL construction, and read-only execution.
 5. Implement `REPAIR_OR_CLARIFY` with a small repair budget.
 6. Implement evidence-reference validation and lead notes.
@@ -571,9 +531,9 @@ ambiguities.
 The first complete test should demonstrate:
 
 1. player enters one natural-language question,
-2. `UNDERSTAND_REQUEST` identifies support and missing information,
-3. `CHOOSE_TABLES` chooses the smallest source set,
-4. `PLAN_AND_VALIDATE_QUERY` creates a validated parameterized query,
-5. `EXECUTE_QUERY` returns one set of SQLite rows,
-6. `ANALYZE_AND_RESPOND` validates evidence and creates one lead note,
-7. the player receives the result and chooses the next lead.
+2. `ANALYZE_REQUEST` identifies support, summarizes intent, and chooses the smallest
+   validated source set,
+3. `PLAN_AND_VALIDATE_QUERY` creates a validated parameterized query,
+4. `EXECUTE_QUERY` returns one set of SQLite rows,
+5. `ANALYZE_AND_RESPOND` validates evidence and creates one lead note,
+6. the player receives the result and chooses the next lead.
