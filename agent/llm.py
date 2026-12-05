@@ -3,13 +3,12 @@ from typing import List
 
 import instructor
 from openai import OpenAI
-
-from agent.pipeline.table_choice_agent.data_model import TableSelectionTurn
+from pydantic import BaseModel
 
 MODEL = "google/gemma-4-26B-A4B-it"
 
 
-def get_deepinfra_client() -> TableSelectionTurn:
+def get_deepinfra_client() -> OpenAI:
     """Get LLM response from DeepInfra's OpenAI-compatible API, using the schema agent prompt."""
     api_key = os.getenv("DEEPINFRA_API_KEY")
     if not api_key:
@@ -24,12 +23,12 @@ def get_deepinfra_client() -> TableSelectionTurn:
     )
 
 
-def get_deepinfra_response(client: OpenAI, messages: List[dict]) -> TableSelectionTurn:
+def get_llm_response(client: OpenAI, output_model: BaseModel, messages: List[dict]) -> BaseModel:
     """Get LLM response from DeepInfra's OpenAI-compatible API, using the schema agent prompt."""
     return client.chat.completions.create(
         model=MODEL,
         messages=messages[-30:],  # Keep only the last 30 messages to avoid exceeding context length
-        response_model=TableSelectionTurn,
+        response_model=output_model,
         temperature=0.0,
         max_retries=2,
     )
