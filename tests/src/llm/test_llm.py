@@ -1,6 +1,7 @@
 from pydantic import BaseModel
 
 from src.llm.llm import get_llm_response
+from src.llm import providers
 
 
 class ExampleResponse(BaseModel):
@@ -9,19 +10,18 @@ class ExampleResponse(BaseModel):
     message: str
 
 
-def test_get_llm_response_uses_model_config_and_message_limit():
+def test_get_llm_response_uses_default_client_model_config_and_message_limit(monkeypatch):
     response = ExampleResponse(message="Ready")
+    received_kwargs = {}
 
-    class FakeCompletions:
-        def __init__(self):
-            self.kwargs = None
+    def create(**kwargs):
+        received_kwargs.update(kwargs)
+        return response
 
-        def create(self, **kwargs):
-            self.kwargs = kwargs
-            return response
-
-    class FakeClient:
-        chat = type("Chat", (), {"completions": FakeCompletions()})()
+    fake_completions = type("Completions", (), {"create": staticmethod(create)})()
+    fake_chat = type("Chat", (), {"completions": fake_completions})()
+    fake_client = type("FakeClient", (), {"chat": fake_chat})()
+    monkeypatch.setattr(providers, "OPENAI_CLIENT", fake_client)
 
     completion_kwargs = {
         "model": "test-model",
@@ -36,15 +36,14 @@ def test_get_llm_response_uses_model_config_and_message_limit():
     ]
 
     actual = get_llm_response(
-        FakeClient(),
-        ExampleResponse,
-        messages,
-        completion_kwargs,
+        output_model=ExampleResponse,
+        messages=messages,
+        llm_config=completion_kwargs,
         message_limit=2,
     )
 
     assert actual is response
-    assert FakeClient.chat.completions.kwargs == {
+    assert received_kwargs == {
         "messages": messages[-2:],
         "response_model": ExampleResponse,
         "model": "test-model",
@@ -54,28 +53,26 @@ def test_get_llm_response_uses_model_config_and_message_limit():
     }
 
 
-def test_get_llm_response_omits_unconfigured_optional_kwargs():
+def test_get_llm_response_omits_unconfigured_optional_kwargs(monkeypatch):
     response = ExampleResponse(message="Ready")
+    received_kwargs = {}
 
-    class FakeCompletions:
-        def __init__(self):
-            self.kwargs = None
+    def create(**kwargs):
+        received_kwargs.update(kwargs)
+        return response
 
-        def create(self, **kwargs):
-            self.kwargs = kwargs
-            return response
-
-    class FakeClient:
-        chat = type("Chat", (), {"completions": FakeCompletions()})()
+    fake_completions = type("Completions", (), {"create": staticmethod(create)})()
+    fake_chat = type("Chat", (), {"completions": fake_completions})()
+    fake_client = type("FakeClient", (), {"chat": fake_chat})()
+    monkeypatch.setattr(providers, "OPENAI_CLIENT", fake_client)
 
     get_llm_response(
-        FakeClient(),
-        ExampleResponse,
-        [{"role": "user", "content": "question"}],
-        {"model": "minimal-model"},
+        output_model=ExampleResponse,
+        messages=[{"role": "user", "content": "question"}],
+        llm_config={"model": "minimal-model"},
     )
 
-    assert FakeClient.chat.completions.kwargs == {
+    assert received_kwargs == {
         "messages": [{"role": "user", "content": "question"}],
         "response_model": ExampleResponse,
         "model": "minimal-model",
