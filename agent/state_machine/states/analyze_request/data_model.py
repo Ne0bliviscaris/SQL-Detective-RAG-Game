@@ -8,13 +8,13 @@ class AnalyzedRequest(BaseModel):
 
     status: Literal["ready", "needs_clarification"]
     intent: str = Field(description="A concise summary of what the player wants to learn.")
-    requested_facts: list[str]
-    assumptions: list[str]
-    missing_information: list[str]
-    base_table: str | None = None
-    relationship_ids: list[str] = Field(default_factory=list)
-    clarifying_question: str | None = None
-    message: str
+    requested_facts: list[str]  # facts player is looking for
+    assumptions: list[str]  # what we assume to be true
+    missing_information: list[str]  # info we lack
+    base_table: str | None = None  # main table to query
+    relationship_ids: list[str] = Field(default_factory=list)  # related tables for join
+    clarifying_question: str | None = None  # question to ask for clarity
+    message: str  # LLM message returned to user
 
     @model_validator(mode="after")
     def validate_status_output(self) -> "AnalyzedRequest":
@@ -28,6 +28,6 @@ class AnalyzedRequest(BaseModel):
 class ValidatedSourcePlan(BaseModel):
     """Store trusted table and relationship instructions after schema validation."""
 
-    base_table: str
-    relationship_ids: list[str]
-    tables: list[str]
+    base_table: str  # main table to query
+    relationship_ids: list[str]  # related tables for join
+    tables: list[str]  # all tables involved

@@ -27,11 +27,11 @@ class TurnState(BaseModel):
     turn_id: str = Field(default_factory=lambda: str(uuid4()))
     player_question: str
     state: EnumAgentState = EnumAgentState.WAIT_FOR_PLAYER
-    analyzed_request: dict[str, Any] | None = None
-    selected_source_plan: dict[str, Any] | None = None
-    pending_state: EnumAgentState | None = None
-    pending_context: dict[str, Any] | None = None
-    clarification_question: str | None = None
+    analyzed_request: dict[str, Any] | None = None  # returned by ANALYZE_REQUEST state
+    selected_source_plan: dict[str, Any] | None = None  # Table and joins approved for query planning
+    pending_state: EnumAgentState | None = None  # State that must resume after the player answers a clarification
+    pending_context: dict[str, Any] | None = None  # State-specific context saved before waiting for the player's answer
+    clarification_question: str | None = None  # The currently unresolved question shown to the player.
 
 
 class StateResult(BaseModel):
@@ -40,4 +40,5 @@ class StateResult(BaseModel):
     next_state: EnumAgentState
     case_state: CaseState
     turn_state: TurnState
+    # User-facing output; internal transitions may return none.
     message: str | None = None
