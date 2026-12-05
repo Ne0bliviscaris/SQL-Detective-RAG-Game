@@ -25,7 +25,7 @@ class AnalyzedRequest(BaseModel):
         return self
 
 
-class ValidatedSourcePlan(BaseModel):
+class ValidatedQuerySources(BaseModel):
     """Store trusted table and relationship instructions after schema validation."""
 
     base_table: str  # main table to query

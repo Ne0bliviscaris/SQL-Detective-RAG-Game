@@ -5,7 +5,7 @@ from agent.state_machine.states.analyze_request.state import run_analyze_request
 from src.llm import providers
 
 
-def test_analyze_request_returns_validated_source_plan(monkeypatch, fake_client_factory):
+def test_analyze_request_returns_validated_query_sources(monkeypatch, fake_client_factory):
     response = AnalyzedRequest(
         status="ready",
         intent="Find the crime report for one city and date.",
@@ -26,7 +26,7 @@ def test_analyze_request_returns_validated_source_plan(monkeypatch, fake_client_
     )
 
     assert result.next_state is EnumAgentState.PLAN_AND_VALIDATE_QUERY
-    assert result.turn_state.selected_source_plan["tables"] == ["crime_scene_report"]
+    assert result.turn_state.validated_query_sources["tables"] == ["crime_scene_report"]
 
 
 def test_analyze_request_routes_missing_information_to_clarification(monkeypatch, fake_client_factory):

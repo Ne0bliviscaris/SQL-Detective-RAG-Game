@@ -41,7 +41,7 @@ def get_relationship_catalog() -> dict[str, dict[str, str]]:
     return catalog
 
 
-def validate_source_plan(
+def validate_query_sources(
     base_table: str,
     relationship_ids: list[str],
 ) -> dict[str, Any]:

@@ -2,10 +2,10 @@ from agent.state_machine.agent_state_models import EnumAgentState, StateResult, 
 from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.data_model import (
     AnalyzedRequest,
-    ValidatedSourcePlan,
+    ValidatedQuerySources,
 )
 from agent.state_machine.states.analyze_request.prompt import build_analyze_request_prompt
-from agent.state_machine.states.analyze_request.validation import validate_source_plan
+from agent.state_machine.states.analyze_request.validation import validate_query_sources
 from src.llm.llm import get_llm_response
 
 
@@ -37,8 +37,8 @@ def run_analyze_request(
     if analyzed_request.status == "needs_clarification":
         return _clarification_result(case_state, turn_state, analyzed_request)
 
-    source_plan = ValidatedSourcePlan.model_validate(
-        validate_source_plan(
+    query_sources = ValidatedQuerySources.model_validate(
+        validate_query_sources(
             analyzed_request.base_table or "",
             analyzed_request.relationship_ids,
         )
@@ -47,7 +47,7 @@ def run_analyze_request(
         update={
             "state": EnumAgentState.ANALYZE_REQUEST,
             "analyzed_request": analyzed_request.model_dump(mode="json"),
-            "selected_source_plan": source_plan.model_dump(mode="json"),
+            "validated_query_sources": query_sources.model_dump(mode="json"),
         }
     )
     return StateResult(
