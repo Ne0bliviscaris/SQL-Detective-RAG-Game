@@ -9,6 +9,16 @@ from agent.state_machine.states.analyze_request.validation import validate_sourc
 from src.llm.llm import get_llm_response
 
 
+def build_messages(case_context, player_question):
+    return [
+        {
+            "role": "system",
+            "content": build_analyze_request_prompt(case_context),
+        },
+        {"role": "user", "content": player_question},
+    ]
+
+
 def run_analyze_request(
     case_state: CaseState,
     turn_state: TurnState,
@@ -20,16 +30,10 @@ def run_analyze_request(
         "verified_facts": case_state.verified_facts,
         "open_leads": case_state.open_leads,
     }
-    analyzed_request = get_llm_response(
-        output_model=AnalyzedRequest,
-        messages=[
-            {
-                "role": "system",
-                "content": build_analyze_request_prompt(case_context),
-            },
-            {"role": "user", "content": turn_state.player_question},
-        ],
-    )
+
+    llm_messages = build_messages(case_context, turn_state.player_question)
+    analyzed_request = get_llm_response(output_model=AnalyzedRequest, messages=llm_messages)
+
     if analyzed_request.status == "needs_clarification":
         return _clarification_result(case_state, turn_state, analyzed_request)
 
@@ -69,6 +73,7 @@ def _clarification_result(
             "clarification_question": analyzed_request.clarifying_question,
         }
     )
+
     return StateResult(
         next_state=EnumAgentState.ASK_CLARIFICATION,
         case_state=case_state.model_copy(deep=True),
