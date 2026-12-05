@@ -4,7 +4,7 @@ from agent.state_machine.agent_state_models import EnumAgentState, StateResult, 
 from agent.state_machine.case_state_models import CaseState
 
 
-def run_wait_for_player(case_state: CaseState, turn_state: TurnState, _client: Any = None) -> StateResult:
+def run_wait_for_player(case_state: CaseState, turn_state: TurnState) -> StateResult:
     """Validate player input and transition the initialized turn to request analysis."""
     normalized_question = turn_state.player_question.strip()
     if not normalized_question:
