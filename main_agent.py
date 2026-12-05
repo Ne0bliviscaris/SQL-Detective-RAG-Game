@@ -1,14 +1,24 @@
-"""Separate, experiemntal approach, uses agent/ folder and DeepInfra's OpenAI-compatible API to select database tables for a user request. Uses gemma-4-26B-A4B-it model."""
+"""Run the SQL Detective state-machine agent."""
 
 from dotenv import load_dotenv
 
-from agent.pipeline.pipeline_table_choice_agent import table_choice_agent
+from agent.state_machine.controller import StateMachineController
+from agent.state_machine.state_models import CaseState
 
 
-def main():
+def main() -> None:
+    """Run the SQL Detective CLI until the player enters quit."""
     load_dotenv()
-    selected_tables = table_choice_agent()
-    print("\n\nFinal selected tables:", selected_tables)
+    controller = StateMachineController(CaseState())
+
+    while True:
+        question = input("What would you like to investigate?: ").strip()
+        if question.lower() in {"quit", "exit"}:
+            return
+
+        result = controller.run_player_turn(question)
+        if result.message:
+            print(result.message)
 
 
 if __name__ == "__main__":
