@@ -7,6 +7,11 @@ from agent.state_machine.states.wait_for_player.state import run_wait_for_player
 
 StateHandler = Callable[[CaseState, TurnState], StateResult]
 
+STATE_HANDLERS = {
+    EnumAgentState.WAIT_FOR_PLAYER: run_wait_for_player,
+    EnumAgentState.ANALYZE_REQUEST: run_analyze_request,
+}
+
 
 class StateMachineController:
     """Coordinate validated transitions without implementing state internals."""
@@ -14,10 +19,7 @@ class StateMachineController:
     def __init__(self, case_state: CaseState) -> None:
         """Keep the persistent case state between player turns."""
         self.case_state = case_state
-        self.handlers: dict[EnumAgentState, StateHandler] = {
-            EnumAgentState.WAIT_FOR_PLAYER: run_wait_for_player,
-            EnumAgentState.ANALYZE_REQUEST: run_analyze_request,
-        }
+        self.handlers: dict[EnumAgentState, StateHandler] = STATE_HANDLERS
 
     def wait_for_player(self, player_question: str) -> StateResult:
         """Run implemented states for one player turn and preserve the last valid state."""
