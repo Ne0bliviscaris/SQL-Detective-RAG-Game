@@ -12,12 +12,17 @@ def main() -> None:
     controller = StateMachineController(CaseState())
 
     while True:
-        question = input("What would you like to investigate?: ").strip()
+        prompt = (
+            f"**{controller.clarification_question}**\n"
+            if controller.is_awaiting_clarification
+            else "**What would you like to investigate?**\n"
+        )
+        question = input(prompt).strip()
         if question.lower() in {"quit", "exit"}:
             return
 
-        result = controller.wait_for_player(question)
-        if result.message:
+        result = controller.submit_player_input(question)
+        if result.message and not controller.is_awaiting_clarification:
             print(result.message)
 
 

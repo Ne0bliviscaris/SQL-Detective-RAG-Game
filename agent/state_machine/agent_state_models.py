@@ -32,6 +32,7 @@ class TurnState(BaseModel):
     pending_state: EnumAgentState | None = None  # State that must resume after the player answers a clarification
     pending_context: dict[str, Any] | None = None  # State-specific context saved before waiting for the player's answer
     clarification_question: str | None = None  # The currently unresolved question shown to the player.
+    clarification_answer: str | None = None  # Player response waiting to be merged by ASK_CLARIFICATION.
 
 
 class StateResult(BaseModel):

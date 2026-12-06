@@ -1,5 +1,5 @@
 from agent.state_machine.agent_state_models import EnumAgentState, StateResult, TurnState
-from agent.state_machine.case_state_models import CaseState
+from agent.state_machine.case_state_models import CaseState, EnumCaseStatus
 from agent.state_machine.states.analyze_request.data_model import (
     AnalyzedRequest,
     ValidatedQuerySources,
@@ -68,7 +68,10 @@ def _clarification_result(
 
     return StateResult(
         next_state=EnumAgentState.ASK_CLARIFICATION,
-        case_state=case_state.model_copy(deep=True),
+        case_state=case_state.model_copy(
+            deep=True,
+            update={"status": EnumCaseStatus.AWAITING_CLARIFICATION},
+        ),
         turn_state=updated_turn,
         message=analyzed_request.clarifying_question,
     )
