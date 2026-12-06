@@ -6,6 +6,14 @@ from openai import OpenAI
 OPENAI_CLIENT: OpenAI | None = None
 
 
+def ollama_client() -> OpenAI:
+    """Create an Ollama client."""
+    return instructor.from_openai(
+        OpenAI(base_url="http://localhost:11434/v1", api_key="ollama"),
+        mode=instructor.Mode.JSON_SCHEMA,
+    )
+
+
 def deepinfra_client() -> OpenAI:
     """Create an Instructor client for DeepInfra's OpenAI-compatible API."""
     api_key = os.getenv("DEEPINFRA_API_KEY")
@@ -21,11 +29,9 @@ def deepinfra_client() -> OpenAI:
     )
 
 
-LLM_PROVIDERS_FACTORY = {
-    "deepinfra": deepinfra_client,
-}
-
-CURRENT_LLM_PROVIDER = "deepinfra"
+class OpenAIProvider:
+    DEEPINFRA = deepinfra_client
+    OLLAMA = ollama_client
 
 
 def get_openai_provider() -> OpenAI:
@@ -33,5 +39,5 @@ def get_openai_provider() -> OpenAI:
     global OPENAI_CLIENT
 
     if OPENAI_CLIENT is None:
-        OPENAI_CLIENT = LLM_PROVIDERS_FACTORY[CURRENT_LLM_PROVIDER]()
+        OPENAI_CLIENT = OpenAIProvider.DEEPINFRA()
     return OPENAI_CLIENT

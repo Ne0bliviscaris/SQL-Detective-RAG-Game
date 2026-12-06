@@ -11,7 +11,7 @@ def test_get_openai_provider_creates_and_reuses_client(monkeypatch):
         return fake_client
 
     monkeypatch.setattr(providers, "OPENAI_CLIENT", None)
-    monkeypatch.setitem(providers.LLM_PROVIDERS_FACTORY, providers.CURRENT_LLM_PROVIDER, create_client)
+    monkeypatch.setattr(providers.OpenAIProvider, "DEEPINFRA", create_client)
 
     first = providers.get_openai_provider()
     second = providers.get_openai_provider()
@@ -21,5 +21,6 @@ def test_get_openai_provider_creates_and_reuses_client(monkeypatch):
     assert creation_count == 1
 
 
-def test_providers_registers_default_deepinfra_factory():
-    assert providers.LLM_PROVIDERS_FACTORY[providers.CURRENT_LLM_PROVIDER] is providers.deepinfra_client
+def test_openai_provider_registers_available_factories():
+    assert providers.OpenAIProvider.DEEPINFRA is providers.deepinfra_client
+    assert providers.OpenAIProvider.OLLAMA is providers.ollama_client
