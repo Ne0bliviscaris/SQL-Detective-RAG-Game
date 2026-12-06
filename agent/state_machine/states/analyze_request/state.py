@@ -7,16 +7,7 @@ from agent.state_machine.states.analyze_request.data_model import (
 from agent.state_machine.states.analyze_request.prompt import build_analyze_request_prompt
 from agent.state_machine.states.analyze_request.validation import validate_query_sources
 from src.llm.llm import get_llm_response
-
-
-def build_messages(case_context, player_question):
-    return [
-        {
-            "role": "system",
-            "content": build_analyze_request_prompt(case_context),
-        },
-        {"role": "user", "content": player_question},
-    ]
+from src.llm.messages import build_messages
 
 
 def run_analyze_request(
@@ -31,7 +22,8 @@ def run_analyze_request(
         "open_leads": case_state.open_leads,
     }
 
-    llm_messages = build_messages(case_context, turn_state.player_question)
+    system_prompt = build_analyze_request_prompt(case_context)
+    llm_messages = build_messages(system_prompt, turn_state.player_question)
     analyzed_request = get_llm_response(output_model=AnalyzedRequest, messages=llm_messages)
 
     if analyzed_request.status == "needs_clarification":
