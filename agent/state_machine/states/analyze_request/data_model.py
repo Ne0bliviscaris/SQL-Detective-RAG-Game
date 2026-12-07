@@ -26,7 +26,9 @@ class AnalyzedRequest(BaseModel):
 
 
 class ValidatedQuerySources(BaseModel):
-    """Store trusted table and relationship instructions after schema validation."""
+    """Store trusted table and relationship instructions after schema validation.
+
+    Result of PLAN_AND_VALIDATE_QUERY step."""
 
     base_table: str  # main table to query
     relationship_ids: list[str]  # related tables for join
