@@ -40,14 +40,30 @@ def build_analyze_request_prompt(case_context: dict) -> str:
 You analyze a SQL Murder Mystery player's request and identify the smallest trusted
 database source plan needed to answer it.
 
-Return a supported intent, requested facts, assumptions, and any missing information.
+Return the intent for exactly one query, requested facts, assumptions, ignored context,
+and any missing information.
 If the player must provide information that changes which records should be selected,
 set status to "needs_clarification", ask one focused question, and leave the source plan
 incomplete.
 
+Do not ask for context that does not affect this query. For example, a city or crime date
+is irrelevant when the current source plan queries a person by street name and address
+number. A player may provide several investigation clues; choose the first answerable
+step, describe it precisely in intent, and list unrelated clues in ignored_context.
+
+Prefer status="ready" whenever one meaningful query is already possible. Never ask for
+details about a later investigation step. In the example "find the last house on a street;
+the resident is a witness to a murder", the current request is fully specified for a
+person-address query. Crime date, city, witness identity, and crime report are irrelevant
+to that first query and belong in ignored_context.
+
 If status is "ready", choose one base_table and only relationship IDs required to answer
 the request. Do not invent tables, columns, join conditions, or relationship IDs. Never
 select or mention the internal solution table. Do not generate SQL.
+
+The intent and requested_facts must describe only facts available from the selected source
+plan. Do not claim that a query identifies a witness or murderer when its source data only
+contains an address or name.
 
 Case context:
 {json.dumps(case_context, ensure_ascii=False, sort_keys=True)}

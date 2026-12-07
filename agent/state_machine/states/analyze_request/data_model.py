@@ -10,6 +10,7 @@ class AnalyzedRequest(BaseModel):
     intent: str = Field(description="A concise summary of what the player wants to learn.")
     requested_facts: list[str]  # facts player is looking for
     assumptions: list[str]  # what we assume to be true
+    ignored_context: list[str] = Field(default_factory=list)
     missing_information: list[str]  # info we lack
     base_table: str | None = None  # main table to query
     relationship_ids: list[str] = Field(default_factory=list)  # related tables for join
