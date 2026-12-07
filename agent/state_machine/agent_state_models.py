@@ -29,6 +29,10 @@ class TurnState(BaseModel):
     state: EnumAgentState = EnumAgentState.WAIT_FOR_PLAYER
     analyzed_request: dict[str, Any] | None = None  # returned by ANALYZE_REQUEST state
     validated_query_sources: dict[str, Any] | None = None  # Tables and joins approved for query planning
+    query_spec: dict[str, Any] | None = None
+    validated_sql: str | None = None
+    sql_parameters: list[Any] = Field(default_factory=list)
+    result_limit: int | None = None
     pending_state: EnumAgentState | None = None  # State that must resume after the player answers a clarification
     pending_context: dict[str, Any] | None = None  # State-specific context saved before waiting for the player's answer
     clarification_question: str | None = None  # The currently unresolved question shown to the player.

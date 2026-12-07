@@ -4,6 +4,9 @@ from agent.state_machine.agent_state_models import EnumAgentState, StateResult, 
 from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.state import run_analyze_request
 from agent.state_machine.states.ask_clarification.state import run_ask_clarification
+from agent.state_machine.states.plan_and_validate_query.state import (
+    run_plan_and_validate_query,
+)
 from agent.state_machine.states.wait_for_player.state import run_wait_for_player
 
 StateHandler = Callable[[CaseState, TurnState], StateResult]
@@ -12,6 +15,7 @@ STATE_HANDLERS = {
     EnumAgentState.WAIT_FOR_PLAYER: run_wait_for_player,
     EnumAgentState.ANALYZE_REQUEST: run_analyze_request,
     EnumAgentState.ASK_CLARIFICATION: run_ask_clarification,
+    EnumAgentState.PLAN_AND_VALIDATE_QUERY: run_plan_and_validate_query,
 }
 
 
@@ -71,7 +75,10 @@ class StateMachineController:
             raise ValueError("No clarification is awaiting a player answer.")
 
         updated_turn = self.pending_result.turn_state.model_copy(
-            update={"clarification_answer": player_answer}
+            update={
+                "state": EnumAgentState.ASK_CLARIFICATION,
+                "clarification_answer": player_answer,
+            }
         )
         return run_ask_clarification(self.pending_result.case_state, updated_turn)
 
@@ -81,5 +88,8 @@ class StateMachineController:
             next_state_handler = self.handlers.get(result.next_state)
             if next_state_handler is None:
                 break
-            result = next_state_handler(result.case_state, result.turn_state)
+            turn_state = result.turn_state.model_copy(
+                update={"state": result.next_state}
+            )
+            result = next_state_handler(result.case_state, turn_state)
         return result

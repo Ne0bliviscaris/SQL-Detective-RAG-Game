@@ -1,6 +1,9 @@
 from agent.state_machine.agent_state_models import EnumAgentState, TurnState
 from agent.state_machine.case_state_models import CaseState
 from agent.state_machine.states.analyze_request.data_model import AnalyzedRequest
+from agent.state_machine.states.analyze_request.prompt import (
+    build_analyze_request_prompt,
+)
 from agent.state_machine.states.analyze_request.state import run_analyze_request
 from src.llm import providers
 
@@ -11,6 +14,7 @@ def test_analyze_request_returns_validated_query_sources(monkeypatch, fake_clien
         intent="Find the crime report for one city and date.",
         requested_facts=["crime description"],
         assumptions=[],
+        ignored_context=[],
         missing_information=[],
         base_table="crime_scene_report",
         relationship_ids=[],
@@ -35,6 +39,7 @@ def test_analyze_request_routes_missing_information_to_clarification(monkeypatch
         intent="Find a crime report.",
         requested_facts=["crime description"],
         assumptions=[],
+        ignored_context=["No date affects this source selection."],
         missing_information=["city"],
         base_table=None,
         relationship_ids=[],
@@ -52,3 +57,11 @@ def test_analyze_request_routes_missing_information_to_clarification(monkeypatch
     assert result.next_state is EnumAgentState.ASK_CLARIFICATION
     assert result.turn_state.pending_state is EnumAgentState.ANALYZE_REQUEST
     assert result.message == "Which city should I search?"
+
+
+def test_analyze_request_prompt_prefers_ready_direct_address_query():
+    prompt = build_analyze_request_prompt({})
+
+    assert 'Prefer status="ready"' in prompt
+    assert "find the last house on a street" in prompt
+    assert "ignored_context" in prompt
